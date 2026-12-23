@@ -2,7 +2,7 @@
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Budget</title>
 <link rel="icon" type="image/png" href="icon-192.png?v=2">
 <link rel="manifest" href="manifest.webmanifest">
@@ -14,46 +14,59 @@
 <meta name="theme-color" content="#060608">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
-<div class="wrap">
-  <header>
-    <div><div class="brand"><span class="mark"><svg viewBox="0 0 200 200" width="18" height="18"><g fill="none" stroke-width="30" transform="rotate(-90 100 100)"><circle r="68" cx="100" cy="100" stroke="#f4f4f7" stroke-dasharray="190 430"/><circle r="68" cx="100" cy="100" stroke="#a9a9b6" stroke-dasharray="120 500" stroke-dashoffset="-198"/><circle r="68" cx="100" cy="100" stroke="#6d6d7a" stroke-dasharray="90 530" stroke-dashoffset="-326"/></g></svg></span><h1>Budget</h1></div><p class="sub">Личный бюджет: доходы, расходы и отчёты</p></div>
-    <div class="hb"><span class="mu" style="align-self:center">Итоги в</span><select id="base"></select><button class="chip" id="demoBtn" onclick="demo()">Демо</button><button class="chip" onclick="exp_()" title="Полная копия данных (JSON)">Экспорт</button><button class="chip" onclick="expCSV()" title="Таблица для Excel / Numbers">CSV</button><label class="chip">Импорт<input type="file" id="imp" accept=".json,application/json" hidden></label></div>
-  </header>
-  <nav id="tabs">
-    <button data-t="overview" class="on">Overview</button>
-    <button data-t="history">История</button>
-    <button data-t="m">Месяц</button>
-    <button data-t="q">Квартал</button>
-    <button data-t="y">Год</button>
-    <button data-t="all">Всё время</button>
-    <button data-t="plan">Планы</button>
+<div class="app" id="app">
+  <nav id="tabs" class="nav" aria-label="Разделы">
+    <div class="logo">Budget</div>
+    <button data-t="home" data-i="house">Главная</button>
+    <button data-t="ops" data-i="list">Операции</button>
+    <button class="plus" id="plus" data-i="plus" aria-label="Новая запись"><span class="pt">Новая запись</span></button>
+    <button data-t="rep" data-i="chart">Отчёты</button>
+    <button data-t="plan" data-i="target">Планы</button>
   </nav>
-  <form id="qa" class="qa" autocomplete="off" novalidate>
-    <div class="eb" id="eb" hidden><span>✎ Редактирование операции</span><button type="button" class="chip sm" id="ecancel">Отменить <span class="mu kb">Esc</span></button></div>
-    <div class="qr">
-      <div class="seg2" id="kind"><button type="button" data-k="-" class="on">Расход</button><button type="button" data-k="+">Доход</button><button type="button" data-k="t">Перевод</button></div>
-      <input id="amt" placeholder="-12.5 кофе chf" inputmode="decimal" enterkeyhint="done" aria-label="Сумма">
-      <select id="cur" aria-label="Валюта"></select>
-      <div class="slot">
-        <input id="place" placeholder="Описание" list="places" enterkeyhint="done" aria-label="Описание">
-        <div class="trg" id="trg" hidden><span class="arr">→</span><input id="amt2" placeholder="Получено" inputmode="decimal" enterkeyhint="done" aria-label="Получено"><select id="cur2" aria-label="Валюта получения"></select></div>
-      </div>
-      <div class="dq"><input id="dt" type="date" aria-label="Дата"><button type="button" class="dqb" data-d="0">Сегодня</button><button type="button" class="dqb" data-d="1">Вчера</button></div>
-      <button class="btn" id="sub">Добавить</button>
-    </div>
-    <div class="cc" id="cats"></div>
-    <div class="qx"><input id="note" placeholder="Комментарий (необязательно)" maxlength="300" enterkeyhint="done"><span id="hint" class="mu hint"></span><button type="button" class="link" id="mkTpl" title="Сохранить текущую операцию как шаблон">☆ В шаблоны</button></div>
-    <div class="tpls" id="tpls"></div>
-  </form>
-  <datalist id="places"></datalist>
-  <div id="bn" class="bn" hidden>Локальный режим: сервер не подключён, данные хранятся только в этом браузере. Делайте «Экспорт» для копии.</div>
-  <div id="dm" class="bn dmb" hidden>Демо-режим: показаны примерные данные, ничего не сохраняется ни в браузере, ни на сервере. <button class="link" onclick="location.reload()">Выйти из демо</button></div>
-  <main id="view"></main>
+  <div class="wrap">
+    <header class="hd"><h1 id="ttl">Budget</h1><div class="fl g8" id="hbtn"></div></header>
+    <div id="bn" class="bn" role="status" hidden></div>
+    <div id="dm" class="bn dmb" hidden>Демо: показаны примерные данные, ничего не сохраняется. <button class="link" onclick="location.reload()">Выйти из демо</button></div>
+    <div id="lost" class="bn" hidden><div id="lostT"></div><div class="fl g8 mt8"><button class="pill" id="lostY">Вернуть записи</button><button class="link" id="lostN">Не нужны, удалить</button></div></div>
+    <main id="view"><div class="mu empty">Загрузка…</div></main>
+  </div>
 </div>
+
+<div class="ov" id="addOv" hidden>
+  <form id="qa" class="sheet qa" autocomplete="off" novalidate role="dialog" aria-modal="true" aria-labelledby="qaT">
+    <div class="hd"><h2 id="qaT">Новая запись</h2><button type="button" class="link" id="qaX">Закрыть</button></div>
+    <div class="seg" id="kind"><button type="button" data-k="-">Расход</button><button type="button" data-k="+">Доход</button><button type="button" data-k="t">Перевод</button></div>
+    <div class="scr">
+      <div class="amts">
+        <div class="am"><small class="tl_">Отдаю</small><input id="amt" placeholder="0" inputmode="decimal" enterkeyhint="done" aria-label="Сумма"><div class="seg cur" data-for="cur"></div></div>
+        <div class="am" id="trg" hidden><small class="tl_">Получаю</small><input id="amt2" placeholder="0" inputmode="decimal" enterkeyhint="done" aria-label="Получено"><div class="seg cur" data-for="cur2"></div></div>
+      </div>
+      <select id="cur" hidden></select><select id="cur2" hidden></select>
+      <div id="hint" class="hint mu"></div>
+      <div class="cc" id="cats"></div>
+      <div class="fl g8 r1">
+        <label class="pill dp" id="dp"><span id="dpI"></span><span id="dpT">Сегодня</span><input id="dt" type="date" aria-label="Дата"></label>
+        <input id="place" class="f1" placeholder="Описание" list="places" enterkeyhint="done" aria-label="Описание" maxlength="200">
+        <button type="button" class="pill sq" id="mkTpl" title="Сохранить как шаблон" aria-label="Сохранить как шаблон"></button>
+      </div>
+      <div class="fl g8 r1">
+        <button type="button" class="pill dqb" id="yst">Вчера</button>
+        <input id="note" class="f1" placeholder="Комментарий" maxlength="300" enterkeyhint="done" aria-label="Комментарий">
+      </div>
+      <div class="tpls" id="tpls"></div>
+    </div>
+    <div class="pad" id="pad"></div>
+    <div class="fl g8"><button type="button" class="pill sq del" id="qaDel" title="Удалить" aria-label="Удалить операцию" hidden></button><button class="btn f1" id="sub">Записать</button></div>
+  </form>
+</div>
+<datalist id="places"></datalist>
+<div class="ov" id="shOv" hidden><div class="sheet" id="sh" role="dialog" aria-modal="true"></div></div>
+<input type="file" id="imp" accept=".json,application/json" hidden>
 <div id="toasts" class="toasts" aria-live="polite"></div>
-<script src="script.js?v=2"></script>
+<script src="icons.js?v=3"></script>
+<script src="script.js?v=3"></script>
 </body>
 </html>

@@ -97,6 +97,23 @@ async function api(request, env, url, m, p) {
     await env.DB.batch(ids.map(id => env.DB.prepare('DELETE FROM tx WHERE id=?').bind(id)));
     return J({ ok: 1 });
   }
+  if (p === '/api/settings' && m === 'GET') {
+    const s = await env.DB.prepare("SELECT value FROM kv WHERE key='settings'").first();
+    let settings = null; try { settings = s ? JSON.parse(s.value) : null; } catch { settings = null; }
+    return new Response(JSON.stringify({ settings }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+  }
+  /* Меняем только присланные ключи: другое устройство могло за это время изменить остальные */
+  if (p === '/api/settings' && m === 'PATCH') {
+    const v = await body(request);
+    if (!v || typeof v !== 'object' || Array.isArray(v)) return J({ error: 'bad data' }, 400);
+    const ks = Object.keys(v);
+    if (!ks.length || ks.length > 30 || !ks.every(k => /^[a-z]\w{0,30}$/i.test(k))) return J({ error: 'bad data' }, 400);
+    const vals = ks.map(k => JSON.stringify(v[k]));
+    if (vals.join('').length > 500000) return J({ error: 'too big' }, 413);
+    const set = ks.map((k, i) => `'$.${k}',json(?${i + 1})`).join(',');
+    await env.DB.prepare(`INSERT INTO kv (key,value) VALUES ('settings',json_set('{}',${set})) ON CONFLICT(key) DO UPDATE SET value=json_set(kv.value,${set})`).bind(...vals).run();
+    return J({ ok: 1 });
+  }
   if (p === '/api/settings' && m === 'PUT') {
     const txt = await request.text();
     if (txt.length > 500000) return J({ error: 'too big' }, 413);
